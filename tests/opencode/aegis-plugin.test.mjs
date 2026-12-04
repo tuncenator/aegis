@@ -21,6 +21,32 @@ test("buildHookPayload maps OpenCode bash input to Claude hook shape", () => {
   })
 })
 
+test("buildHookPayload maps a MiMo Code bash_delete request to Bash", () => {
+  // MiMo Code raises this forced confirmation for irreversible deletes; the
+  // command arrives only in metadata, alongside the list of deleted paths.
+  const payload = buildHookPayload(
+    {
+      id: "per_1",
+      sessionID: "s1",
+      permission: "bash_delete",
+      patterns: ["data/tmp"],
+      always: [],
+      metadata: { command: "rm -rf data/tmp", deletes: ["data/tmp"] },
+      tool: { messageID: "m1", callID: "c1" },
+    },
+    undefined,
+    "/repo",
+    "/aegis",
+  )
+
+  assert.deepEqual(payload, {
+    session_id: "s1",
+    cwd: "/repo",
+    tool_name: "Bash",
+    tool_input: { command: "rm -rf data/tmp" },
+  })
+})
+
 test("parseAegisDecision maps hard deny exit to deny", () => {
   assert.deepEqual(parseAegisDecision({ status: 2, stdout: "" }), {
     decision: "deny",

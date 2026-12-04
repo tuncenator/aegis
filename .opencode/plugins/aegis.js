@@ -5,6 +5,7 @@ import { spawn } from "node:child_process"
 
 const TOOL_NAMES = Object.freeze({
   bash: "Bash",
+  bash_delete: "Bash", // MiMo Code: forced confirmation for irreversible deletes
   edit: "Edit",
   write: "Write",
   read: "Read",
