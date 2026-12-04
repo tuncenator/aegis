@@ -1,5 +1,5 @@
 {
   "name": "aegis",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "LLM-classifier-driven permission mode for Claude Code"
 }
