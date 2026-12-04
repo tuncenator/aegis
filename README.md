@@ -179,8 +179,10 @@ it every Edit and Write asks.
    command.
 5. Installs the OpenCode adapter, if OpenCode is present. See
    [OpenCode](#opencode).
-6. Writes a starter config to `~/.config/aegis/aegis.toml` if none exists.
-7. Offers to add `"Bash"` to `permissions.allow`. See below.
+6. Installs the same adapter for MiMo Code, if MiMo Code is present. See
+   [MiMo Code](#mimo-code).
+7. Writes a starter config to `~/.config/aegis/aegis.toml` if none exists.
+8. Offers to add `"Bash"` to `permissions.allow`. See below.
 
 Register the plugin once inside Claude Code:
 
@@ -725,6 +727,36 @@ compatibility is untouched.
 
 Project-local copies can use `.opencode/plugins/aegis.js` directly.
 
+## MiMo Code
+
+MiMo Code (Xiaomi's `mimo` CLI) is an OpenCode fork with the same plugin API,
+so the OpenCode adapter works unchanged. `install.sh` links it only when MiMo
+Code is present: `command -v mimo` succeeds, or `~/.config/mimocode` already
+exists. It symlinks the same four files:
+
+```
+~/.config/mimocode/plugins/aegis.js
+~/.config/mimocode/commands/aegis-status.md
+~/.config/mimocode/commands/aegis-on.md
+~/.config/mimocode/commands/aegis-off.md
+```
+
+Restart `mimo` afterwards; it loads plugins only at startup (`mimo -c`
+reopens the last session). The OpenCode section above applies, including the
+permission-config rewrite, plus these MiMo Code specifics:
+
+- **Delete confirmations go through Aegis.** MiMo Code asks a separate
+  forced confirmation, `bash_delete` ("Confirm irreversible deletion"), for
+  `rm` and other deletes, even under `--yolo`. The adapter maps it to `Bash`
+  with the full command, so the gatekeeper and classifier judge it like any
+  other command.
+- **Headless `mimo run` does not work.** It rejects every permission request
+  the moment it is raised, before Aegis can answer. Use the TUI, or
+  `mimo serve` with a client that leaves requests pending.
+- **Untested with MiMo Code's own skip switches.** `--yolo`,
+  `/skip-permissions` and `MIMOCODE_AUTO_APPROVE_DELETE=1` change which
+  requests are raised at all. Leave them off when Aegis should decide.
+
 ---
 
 ## Standalone bash-only mode
@@ -754,7 +786,7 @@ stderr, which is how you find out why a command was not auto-allowed.
 ```bash
 uv sync                                                 # python deps
 uv run python -m pytest tests/python/ -v                # python tests
-node --test tests/opencode/*.test.mjs                   # OpenCode adapter
+node --test tests/opencode/*.test.mjs                   # OpenCode / MiMo Code adapter
 tests/bash/run.sh                                       # bash corpus
 AEGIS_TEST_MOCK_DECISION=ask tests/bash/orchestrator-cases.sh
 tests/bash/ask-mode-cases.sh                            # ask_mode, defer_scope, ratchet

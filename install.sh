@@ -99,6 +99,23 @@ else
   OPENCODE_INSTALLED=0
 fi
 
+# 4c. MiMo Code adapter. MiMo Code is an OpenCode fork with the same plugin
+# API, so the same plugin and commands work; only the config dir differs.
+# Same rule as OpenCode: only when MiMo Code is actually installed.
+if command -v mimo >/dev/null 2>&1 || [ -d "$HOME/.config/mimocode" ]; then
+  MIMOCODE_PLUGIN_DIR="$HOME/.config/mimocode/plugins"
+  mkdir -p "$MIMOCODE_PLUGIN_DIR"
+  ensure_symlink "$DIR/.opencode/plugins/aegis.js" "$MIMOCODE_PLUGIN_DIR/aegis.js" "MiMo Code plugin"
+  MIMOCODE_COMMAND_DIR="$HOME/.config/mimocode/commands"
+  mkdir -p "$MIMOCODE_COMMAND_DIR"
+  ensure_symlink "$DIR/.opencode/commands/aegis-status.md" "$MIMOCODE_COMMAND_DIR/aegis-status.md" "MiMo Code status command"
+  ensure_symlink "$DIR/.opencode/commands/aegis-on.md" "$MIMOCODE_COMMAND_DIR/aegis-on.md" "MiMo Code on command"
+  ensure_symlink "$DIR/.opencode/commands/aegis-off.md" "$MIMOCODE_COMMAND_DIR/aegis-off.md" "MiMo Code off command"
+  MIMOCODE_INSTALLED=1
+else
+  MIMOCODE_INSTALLED=0
+fi
+
 # 5. Write a starter config if missing.
 CONFIG_DIR="$HOME/.config/aegis"
 if [ ! -f "$CONFIG_DIR/aegis.toml" ]; then
@@ -267,4 +284,7 @@ echo
 echo "Then restart Claude Code so the PreToolUse hook activates."
 if [ "${OPENCODE_INSTALLED:-0}" = 1 ]; then
   echo "For OpenCode, restart opencode so ~/.config/opencode/plugins/aegis.js loads."
+fi
+if [ "${MIMOCODE_INSTALLED:-0}" = 1 ]; then
+  echo "For MiMo Code, restart mimo so ~/.config/mimocode/plugins/aegis.js loads."
 fi

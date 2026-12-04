@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.2.3 -- 2026-12-04
+
+MiMo Code support. MiMo Code (Xiaomi's `mimo` CLI) is an OpenCode fork with
+the same plugin API, so the OpenCode adapter now covers it too.
+
+### Compatibility
+
+- **Delete confirmations reach Aegis.** MiMo Code asks a separate forced
+  confirmation, `bash_delete`, for irreversible deletes. The adapter had no
+  mapping for it, so Aegis saw an unknown tool instead of the command. It now
+  maps to `Bash` with the full command.
+- **Installer links MiMo Code.** `install.sh` symlinks the plugin and the
+  `/aegis-*` commands into `~/.config/mimocode/{plugins,commands}`, only when
+  `mimo` is on PATH or `~/.config/mimocode` exists.
+
+### Verification
+
+- Adapter test for the `bash_delete` request shape (fails without the fix).
+- Live run against `mimo serve` 0.1.18: `ls` was hard-allowed and a
+  `rm -rf` delete confirmation was allowed by the classifier, with no prompt.
+- Headless `mimo run` rejects permission requests before Aegis can answer;
+  documented as unsupported.
+
 ## 1.2.2 -- 2026-11-10
 
 Security fixes to the bash gatekeeper. Each one let a command skip the
