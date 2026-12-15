@@ -62,6 +62,11 @@ assert "Agent tool" '{"tool_name":"Agent","tool_input":{"description":"x","promp
 assert "Task tool"  '{"tool_name":"Task","tool_input":{"description":"x","prompt":"y"}}'  allow 0
 assert "WebFetch"   '{"tool_name":"WebFetch","tool_input":{"url":"https://example.com"}}'  allow 0
 assert "WebSearch"  '{"tool_name":"WebSearch","tool_input":{"query":"foo"}}'              allow 0
+assert "ToolSearch" '{"tool_name":"ToolSearch","tool_input":{"query":"select:Monitor"}}'   allow 0
+assert "AskUserQuestion" '{"tool_name":"AskUserQuestion","tool_input":{"questions":[]}}'  allow 0
+assert "ListAgents" '{"tool_name":"ListAgents","tool_input":{}}'                           allow 0
+assert "Skill"      '{"tool_name":"Skill","tool_input":{"skill":"loop"}}'                  allow 0
+assert "SubagentHandback" '{"tool_name":"SubagentHandback","tool_input":{}}'               allow 0
 
 # Bash direct reader: gatekeeper allow. Git is intentionally classifier-routed
 # because git has write modes and output flags.
