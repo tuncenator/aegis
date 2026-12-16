@@ -705,20 +705,42 @@ nothing.
 symlinks four files:
 
 ```
-~/.config/opencode/plugins/aegis.js
+~/.config/opencode/plugins/aegis-v2.js   (OpenCode 2.x; aegis.js on 1.x)
 ~/.config/opencode/commands/aegis-status.md
 ~/.config/opencode/commands/aegis-on.md
 ~/.config/opencode/commands/aegis-off.md
 ```
 
 The commands are installed **globally**, not per project. Restart OpenCode
-afterwards.
+afterwards. Rerun `install.sh` after a major OpenCode upgrade: it reads
+`opencode --version`, links the matching adapter and removes the other one,
+since each major refuses the other's plugin file. If it cannot read the
+version (`opencode` not on that shell's PATH), it keeps whichever adapter is
+already linked, or links `aegis.js` when there is none.
 
-The plugin normalizes OpenCode permission requests into Aegis's existing hook
-payload, runs `orchestrator.sh`, and maps the verdict back. Claude Code
+Both adapters normalize OpenCode permission requests into Aegis's existing
+hook payload, run `orchestrator.sh`, and map the verdict back. Claude Code
 compatibility is untouched.
 
-> **It also rewrites your permission config on load.** `permission.bash`,
+### OpenCode 2.x (`aegis-v2.js`)
+
+OpenCode 2 changed the plugin API: a plugin exports `{ id, setup }`, not a
+factory function. The v2 adapter hooks permission `evaluate`, which runs after
+OpenCode's own rules and before any prompt, and sets the effect directly:
+allow, deny with Aegis's reason, or ask, which OpenCode turns into its prompt.
+
+- **`shell` and `edit` are always classified**, because OpenCode 2 allows them
+  by default. The write tool raises `edit` too and reaches Aegis as `Write`.
+- **Other actions** go to Aegis only when OpenCode would prompt for them.
+- **An OpenCode `deny` is final.** Aegis never sees or loosens it.
+- **No permission config rewrite.** The v2 adapter does not touch
+  `opencode.json`.
+- **Failures ask.** A classifier error or crash sets `ask`, never `allow`.
+  Headless `opencode run` rejects an ask, since nobody can answer it.
+
+### OpenCode 1.x (`aegis.js`)
+
+> **It rewrites your permission config on load.** `permission.bash`,
 > `permission.edit` and `permission.write` are forced to `"ask"` when unset or
 > set to `"allow"`, and inside a granular rule object every `"allow"` pattern is
 > downgraded to `"ask"` with a `"*": "ask"` default added. `"deny"` is preserved.
@@ -729,8 +751,8 @@ Project-local copies can use `.opencode/plugins/aegis.js` directly.
 
 ## MiMo Code
 
-MiMo Code (Xiaomi's `mimo` CLI) is an OpenCode fork with the same plugin API,
-so the OpenCode adapter works unchanged. `install.sh` links it only when MiMo
+MiMo Code (Xiaomi's `mimo` CLI) is an OpenCode fork with the OpenCode 1.x
+plugin API, so the 1.x adapter (`aegis.js`) works unchanged. `install.sh` links it only when MiMo
 Code is present: `command -v mimo` succeeds, or `~/.config/mimocode` already
 exists. It symlinks the same four files:
 
