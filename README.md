@@ -154,7 +154,7 @@ they cost a round-trip each, and they can come back ASK or DENY.
 ```bash
 git clone <this repo>
 cd aegis
-uv sync          # required: the classifier needs google-genai
+uv sync          # dev/test tooling; the hook itself needs only the stdlib
 ./install.sh
 ```
 
@@ -446,9 +446,11 @@ then `claude-haiku-4-5`.
 
 ### Authentication
 
-**Gemini** goes through the `google-genai` SDK directly. There is no CLI
-subprocess and no agentic loop; measured p99 on 17k-token prompts is about 0.9s
-against the CLI's 15 to 17s.
+**Gemini** goes straight to the Generative Language REST API with the Python
+standard library. There is no CLI subprocess and no agentic loop; measured p99
+on 17k-token prompts is about 0.9s against the CLI's 15 to 17s. It used to go
+through the `google-genai` SDK, but importing the SDK alone took ~0.8s on every
+hook run, half of a typical verdict.
 
 Key resolution, in order:
 

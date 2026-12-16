@@ -13,11 +13,17 @@
 #   2. classifier (Python)
 #
 # Pipeline (Harmless tools):
-#   Read/Glob/Grep/TodoWrite/TaskCreate/.../Agent/Task/WebFetch/WebSearch
+#   Read/Glob/Grep/TodoWrite/TaskCreate/.../Agent/Task/WebFetch/WebSearch,
+#   ToolSearch/AskUserQuestion/ListAgents/Skill/SubagentHandback
 #   ALLOW immediately, no classifier.
 #   - Agent/Task (subagent dispatch): each subagent tool call comes back
 #     through this hook, so gating the dispatch adds noise without safety.
 #   - WebFetch/WebSearch: read-only network reads, no side effects.
+#   - ToolSearch loads tool schemas, AskUserQuestion asks the human,
+#     ListAgents lists sessions, Skill loads instructions, SubagentHandback
+#     returns a subagent's result: none acts on anything, and whatever acts
+#     next comes back through this hook. They were ~6% of classifier calls,
+#     each paying a full LLM round trip for a certain allow.
 #
 # ASK handling is centralized here, not in the layer scripts. The layers
 # stay pure pattern matchers that emit their ask JSON; this file decides
@@ -132,7 +138,7 @@ diag_emit() {
 # come back through this hook, so gating the dispatch itself adds noise without
 # safety. WebFetch/WebSearch are read-only network reads.
 case "$TOOL" in
-  Read|Glob|Grep|TodoWrite|TaskCreate|TaskUpdate|TaskList|TaskGet|TaskOutput|TaskStop|Agent|Task|WebFetch|WebSearch)
+  Read|Glob|Grep|TodoWrite|TaskCreate|TaskUpdate|TaskList|TaskGet|TaskOutput|TaskStop|Agent|Task|WebFetch|WebSearch|ToolSearch|AskUserQuestion|ListAgents|Skill|SubagentHandback)
     diag_emit "read-only" "allow" "harmless tool" "$SESS" "$TOOL"
     emit_allow
     ;;
