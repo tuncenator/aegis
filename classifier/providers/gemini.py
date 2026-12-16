@@ -15,9 +15,9 @@ Auth: GEMINI_API_KEY (or GOOGLE_API_KEY) from env, with fallback to
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
-import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -120,7 +120,11 @@ def call(spec: ProviderSpec, system: str, user: str) -> str | None:
             _log_error(spec.provider, spec.model, attempt + 1, f"api_error: {e}")
             attempt += 1
             continue
-        except (TimeoutError, socket.timeout, urllib.error.URLError, ConnectionError, ValueError) as e:
+        # OSError covers timeouts, URLError, connection resets and SSL errors;
+        # HTTPException covers a reply cut short (IncompleteRead). Anything
+        # uncaught here would crash the classifier and skip the rest of the
+        # provider chain.
+        except (OSError, http.client.HTTPException, ValueError) as e:
             _log_error(spec.provider, spec.model, attempt + 1, f"{type(e).__name__}: {e}")
             attempt += 1
             continue

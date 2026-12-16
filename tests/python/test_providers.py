@@ -127,6 +127,8 @@ def test_gemini_returns_none_when_exhausted(monkeypatch):
     __import__("urllib.error").error.URLError("unreachable"),
     ConnectionResetError("reset"),
     ValueError("bad json"),
+    __import__("http.client").client.IncompleteRead(b"partial"),
+    __import__("ssl").SSLError("bad record mac"),
 ])
 def test_gemini_handles_transport_errors(monkeypatch, exc):
     _patch_post(monkeypatch, exc)
