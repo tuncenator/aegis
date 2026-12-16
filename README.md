@@ -107,10 +107,10 @@ dispatch branches:
 flowchart TD
     IN["PreToolUse payload"] --> ROUTE{"tool_name"}
 
-    ROUTE -->|"Read, Glob, Grep, TodoWrite,<br/>Task tools, Agent, WebFetch, WebSearch"| FAST["ALLOW immediately.<br/>No classifier, no cost."]
+    ROUTE -->|"Read, Glob, Grep, TodoWrite,<br/>Task tools, Agent, WebFetch, WebSearch,<br/>ToolSearch, Skill, AskUserQuestion,<br/>ListAgents, SubagentHandback"| FAST["ALLOW immediately.<br/>No classifier, no cost."]
     ROUTE -->|"Bash"| L1["1 · bash-denylist"]
     ROUTE -->|"Edit, Write, NotebookEdit"| P1["protected-paths"]
-    ROUTE -->|"everything else:<br/>Skill, Workflow, ToolSearch,<br/>MCP tools, custom tools"| L4
+    ROUTE -->|"everything else:<br/>Workflow, SendMessage,<br/>MCP tools, custom tools"| L4
 
     L1 -->|"match"| HARDDENY["exit 2 · hard block"]
     L1 -->|"clean"| L2["2 · bash-hard-ask"]
@@ -142,10 +142,15 @@ flowchart TD
 Layers 1 to 3 and `protected-paths` are pure pattern matchers and cost no
 tokens. Layer 4 is one LLM round-trip.
 
-**Everything that is not Bash and not a file-writing tool goes straight to the
-classifier.** That includes `Skill`, `Workflow`, `ToolSearch`,
-`AskUserQuestion`, `SendMessage`, `Monitor` and every MCP tool. They are gated,
-they cost a round-trip each, and they can come back ASK or DENY.
+**Everything that is not Bash, not a file-writing tool and not on the fast
+path goes straight to the classifier.** That includes `Workflow`,
+`SendMessage`, `Monitor` and every MCP tool. They are gated, they cost a
+round-trip each, and they can come back ASK or DENY.
+
+The fast path covers tools that act on nothing by themselves: readers, task
+bookkeeping, subagent dispatch, web reads, and `ToolSearch`, `Skill`,
+`AskUserQuestion`, `ListAgents` and `SubagentHandback`. Whatever acts next
+comes back through the hook on its own.
 
 ---
 
@@ -154,15 +159,18 @@ they cost a round-trip each, and they can come back ASK or DENY.
 ```bash
 git clone <this repo>
 cd aegis
-uv sync          # dev/test tooling; the hook itself needs only the stdlib
+uv sync          # creates .venv with Python 3.11+, which the hook runs on
 ./install.sh
 ```
 
-`uv sync` is not optional and `install.sh` does not do it for you. Without the
-Python dependencies, layer 4 dies on import and only the deterministic layers
-survive. `aegis status` will *not* tell you this: the CLI imports only
-`classifier.rules` and `classifier.state`, so it prints a clean report over a
-dead classifier.
+The classifier needs only the Python standard library, but it needs Python
+3.11 or newer. The hook runs `.venv/bin/python` when it exists and `python3`
+from PATH otherwise. `uv sync` creates that `.venv`, and `install.sh` does not
+do it for you. Skip it on macOS and the hook falls back to `/usr/bin/python3`
+(3.9), which rejects the `-P` flag with exit 2. Claude Code reads exit 2 as a
+hard block, so every call that reaches layer 4 is blocked. `aegis status` will
+*not* tell you this: the CLI imports only `classifier.rules` and
+`classifier.state`, so it prints a clean report over a dead classifier.
 
 On macOS also `brew install coreutils`: the protected-paths hook needs GNU
 `realpath -m` and uses `grealpath` when the system `realpath` lacks it. Without
@@ -749,14 +757,16 @@ allow, deny with Aegis's reason, or ask, which OpenCode turns into its prompt.
 > This is load-bearing, since OpenCode would otherwise never raise a request for
 > Aegis to answer, but it does override your own `opencode.json` allow settings.
 
-Project-local copies can use `.opencode/plugins/aegis.js` directly.
+Project-local copies can use `.opencode/plugins/aegis.js` (1.x) or
+`.opencode/plugins/aegis-v2.js` (2.x) directly. Copy only the one for your
+major: each major fails to load the other's file.
 
 ## MiMo Code
 
 MiMo Code (Xiaomi's `mimo` CLI) is an OpenCode fork with the OpenCode 1.x
-plugin API, so the 1.x adapter (`aegis.js`) works unchanged. `install.sh` links it only when MiMo
-Code is present: `command -v mimo` succeeds, or `~/.config/mimocode` already
-exists. It symlinks the same four files:
+plugin API, so the 1.x adapter (`aegis.js`) works unchanged. `install.sh`
+links it only when MiMo Code is present: `command -v mimo` succeeds, or
+`~/.config/mimocode` already exists. It symlinks the same four files:
 
 ```
 ~/.config/mimocode/plugins/aegis.js
@@ -766,7 +776,7 @@ exists. It symlinks the same four files:
 ```
 
 Restart `mimo` afterwards; it loads plugins only at startup (`mimo -c`
-reopens the last session). The OpenCode section above applies, including the
+reopens the last session). The OpenCode 1.x section above applies, including the
 permission-config rewrite, plus these MiMo Code specifics:
 
 - **Delete confirmations go through Aegis.** MiMo Code asks a separate
