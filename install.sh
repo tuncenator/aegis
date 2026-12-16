@@ -85,10 +85,50 @@ fi
 # 4b. OpenCode adapter, only when OpenCode is actually installed. Creating
 # ~/.config/opencode on a machine that has never run OpenCode is litter, and
 # the Claude Code path does not need any of it.
+#
+# OpenCode v2 changed the plugin API and refuses the v1 adapter, so link the
+# adapter that matches the installed major version: aegis-v2.js for 2.x,
+# aegis.js for 1.x. Only one may be present: each major fails to load the
+# other's file. `opencode --version` prints "1.19.6" on v1 and
+# "opencode v2.4.5" on v2.
+#
+# When the version is unknown (opencode not on this shell's PATH, e.g. a pnpm
+# or npm global bin dir that only an interactive shell adds), keep the adapter
+# already linked and remove nothing: guessing 1.x would swap a working v2 link
+# for one OpenCode v2 refuses, silently turning Aegis off there. With no link
+# at all, fall back to aegis.js as before.
 if command -v opencode >/dev/null 2>&1 || [ -d "$HOME/.config/opencode" ]; then
   OPENCODE_PLUGIN_DIR="$HOME/.config/opencode/plugins"
   mkdir -p "$OPENCODE_PLUGIN_DIR"
-  ensure_symlink "$DIR/.opencode/plugins/aegis.js" "$OPENCODE_PLUGIN_DIR/aegis.js" "OpenCode plugin"
+  OPENCODE_MAJOR=""
+  if command -v opencode >/dev/null 2>&1; then
+    OPENCODE_MAJOR=$(opencode --version 2>/dev/null | sed -nE 's/^[^0-9]*([0-9]+)\..*/\1/p' | head -n 1)
+  fi
+  OPENCODE_REMOVE_OTHER=1
+  if [ -n "$OPENCODE_MAJOR" ] && [ "$OPENCODE_MAJOR" -ge 2 ] 2>/dev/null; then
+    OPENCODE_ADAPTER=aegis-v2.js
+    OPENCODE_OTHER_ADAPTER=aegis.js
+  elif [ -n "$OPENCODE_MAJOR" ]; then
+    OPENCODE_ADAPTER=aegis.js
+    OPENCODE_OTHER_ADAPTER=aegis-v2.js
+  else
+    OPENCODE_REMOVE_OTHER=0
+    if [ -L "$OPENCODE_PLUGIN_DIR/aegis-v2.js" ]; then
+      OPENCODE_ADAPTER=aegis-v2.js
+      OPENCODE_OTHER_ADAPTER=aegis.js
+    else
+      OPENCODE_ADAPTER=aegis.js
+      OPENCODE_OTHER_ADAPTER=aegis-v2.js
+    fi
+    echo "note: could not read the OpenCode major version from 'opencode --version'; keeping the $OPENCODE_ADAPTER adapter."
+    echo "  Rerun install.sh from a shell where 'opencode --version' works to pick the adapter by version."
+  fi
+  OPENCODE_OTHER_LINK="$OPENCODE_PLUGIN_DIR/$OPENCODE_OTHER_ADAPTER"
+  if [ "$OPENCODE_REMOVE_OTHER" = 1 ] && [ -L "$OPENCODE_OTHER_LINK" ] && [ "$(readlink "$OPENCODE_OTHER_LINK")" = "$DIR/.opencode/plugins/$OPENCODE_OTHER_ADAPTER" ]; then
+    echo "Removing OpenCode adapter for the other major version: $OPENCODE_OTHER_LINK"
+    rm "$OPENCODE_OTHER_LINK"
+  fi
+  ensure_symlink "$DIR/.opencode/plugins/$OPENCODE_ADAPTER" "$OPENCODE_PLUGIN_DIR/$OPENCODE_ADAPTER" "OpenCode plugin"
   OPENCODE_COMMAND_DIR="$HOME/.config/opencode/commands"
   mkdir -p "$OPENCODE_COMMAND_DIR"
   ensure_symlink "$DIR/.opencode/commands/aegis-status.md" "$OPENCODE_COMMAND_DIR/aegis-status.md" "OpenCode status command"
