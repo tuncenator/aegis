@@ -179,11 +179,16 @@ const AegisPlugin = async ({ directory, client } = {}, options = {}) => {
   }
 }
 
+// Attached to the function, never exported by name: OpenCode v1 and MiMo Code
+// call every named export of a plugin module as a plugin. The v2 adapter
+// (aegis-v2.js) reuses these helpers through the default export.
 Object.assign(AegisPlugin, {
   buildHookPayload,
+  defaultAegisRoot,
   normalizeToolInput,
   normalizeToolName,
   parseAegisDecision,
   replyPermission,
+  runAegis,
 })
 export default AegisPlugin

@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.3.0 -- 2026-12-16
+
+OpenCode 2.x support, and a faster classifier: Gemini is called over plain
+HTTP, and five more harmless tools skip the classifier.
+
+### Compatibility
+
+- **OpenCode 2.x adapter.** OpenCode 2 changed the plugin API and refuses
+  the 1.x adapter. `aegis-v2.js` hooks the new permission `evaluate` step
+  and sets allow, deny or ask directly. `shell` and `edit` are always
+  classified; other actions only when OpenCode would prompt. An OpenCode
+  `deny` is final. A classifier failure sets ask. No `opencode.json`
+  rewrite. `aegis.js` stays for OpenCode 1.x and MiMo Code.
+- **Installer picks the adapter by major.** `install.sh` reads
+  `opencode --version`, links the matching adapter and removes the other.
+  When the version cannot be read, it keeps the adapter already linked
+  instead of guessing 1.x.
+
+### Performance
+
+- **Gemini over REST.** Importing the `google-genai` SDK took about 0.8s on
+  every hook run, half of a typical verdict. The provider now sends the same
+  request with `urllib`. Same MINIMAL to LOW thinking fallback, retries,
+  timeout and key resolution. A classifier-bound command went from 1.86s to
+  1.08s mean through `orchestrator.sh`. (Adilcan Eren, #3)
+- **Five more tools on the fast path.** `ToolSearch`, `AskUserQuestion`,
+  `ListAgents`, `Skill` and `SubagentHandback` were about 6% of classifier
+  calls, each a full round trip for a certain allow. (Adilcan Eren, #3)
+
+### Fixes
+
+- **Every transport error is caught.** A reply cut short or an SSL error
+  while reading it escaped the Gemini provider, crashed the classifier and
+  skipped the Claude fallback. It now counts as a failed attempt.
+
+### Verification
+
+- 222 Python tests, 21 orchestrator cases, 25 adapter tests pass. The bash
+  corpus passes 507 of 511; the 4 failures use `/home/tunc/...` paths and
+  pass only on the Linux hosts.
+- Live Gemini call with the hook's Python on macOS: correct reply, 0.80 to
+  0.95s per process.
+- The v2 adapter ran live under OpenCode 2.x and logged Bash and Write
+  decisions.
+
 ## 1.2.3 -- 2026-12-04
 
 MiMo Code support. MiMo Code (Xiaomi's `mimo` CLI) is an OpenCode fork with
