@@ -106,6 +106,18 @@ check NONE NotebookEdit notebook_path "notes/NOSUCHFILE.ipynb" "$TEST_TMP/safe/p
 check NONE Read file_path "$TEST_TMP/aegis-alias/lib/NOSUCHFILE.sh" \
   "$TEST_TMP/safe/project" "non-writing tool"
 
+# Claude Code auto-memory notes are writable; the rest of ~/.claude still asks.
+check NONE Write file_path "$HOME/.claude/projects/-home-u/memory/NOSUCHFILE.md" \
+  "$TEST_TMP/safe/project" "auto-memory note"
+check NONE Edit file_path "$HOME/.claude/projects/-home-u/memory/MEMORY.md" \
+  "$TEST_TMP/safe/project" "auto-memory index"
+check ASK Edit file_path "$HOME/.claude/projects/-home-u/memory/../../../settings.json" \
+  "$TEST_TMP/safe/project" "dot-dot out of auto-memory"
+check ASK Write file_path "$HOME/.claude/projects/-home-u/NOSUCHFILE.jsonl" \
+  "$TEST_TMP/safe/project" "project dir outside memory"
+check ASK Write file_path "/some/repo/.claude/projects/x/memory/NOSUCHFILE.md" \
+  "$TEST_TMP/safe/project" "auto-memory shape outside HOME"
+
 echo "PASS=$PASS FAIL=$FAIL"
 if [ "$FAIL" -ne 0 ]; then
   printf '  %s\n' "${FAILS[@]}" >&2

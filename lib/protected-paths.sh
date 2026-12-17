@@ -108,9 +108,13 @@ check_path() {
     */.husky/*|*/.husky)          ask "writes to .husky" ;;
   esac
 
-  # .claude special: allow commands, agents, skills and worktrees.
+  # .claude special: allow commands, agents, skills and worktrees, plus Claude
+  # Code's auto-memory notes (~/.claude/projects/<project>/memory/), which
+  # Claude Code itself writes without a prompt. Both the lexical and the
+  # resolved path are checked, so `..` or a symlink out of memory/ still asks.
   case "$path" in
     */.claude/commands/*|*/.claude/agents/*|*/.claude/skills/*|*/.claude/worktrees/*) : ;;
+    "$HOME"/.claude/projects/*/memory/*) : ;;
     */.claude/*|*/.claude) ask "writes to .claude (outside commands/agents/skills/worktrees)" ;;
   esac
 
